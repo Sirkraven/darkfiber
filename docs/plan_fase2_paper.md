@@ -1,4 +1,11 @@
-# Plan Fase 2 — Paper (technical note) · **Rev. 11**
+# Plan Fase 2 — Paper (technical note) · **Rev. 12**
+
+**2026-12-10 (Rev. 12).** Solo estado, sin decisiones nuevas: la tabla §1 y la
+tabla de §7 se re-verificaron fila por fila contra el repo (código,
+`series_robustness.py`, commits, CI) y se pusieron al día — varias filas seguían
+en ❌/⚠️ aunque ya estaban cerradas por F2.A2, F2.C y F2.D. Se quitaron filas
+duplicadas. Lo que sigue abierto: bibliografía (F2.E), hoja de caveats (F2.F),
+corchetes del manuscrito, la verificación de QuantX y la auditoría F2.G2.
 
 **2026-08-06 (Rev. 11).** Existe el **borrador completo del manuscrito**
 (`manuscrito_borrador_v1.md`). Cambia el estado de F2.G, se unifica la
@@ -46,34 +53,37 @@ Claude Code ejecuta. **Ningún texto de manuscrito sale de Claude.**
 Cada afirmación del paper con su estado real. **Nada pasa a prosa hasta estar en
 verde.**
 
+*Re-verificada fila por fila el 2026-12-10 (Rev. 12) contra el repo.*
+
 | Afirmación | Estado | Dónde |
 |---|---|---|
 | 8 SNR50 congelados | ✅ repo + verificación independiente | `series_robustness.py` |
 | Invariante `(n_ch−1)·dx` 8/8 | ✅ repo | test |
-| 4 coeficientes ρ | ✅ repo + independiente | módulo |
-| 8 envolventes propagadas | ✅ repo + independiente | módulo |
-| Cota A: 24/40,320, máx \|ρ\|=0.5952 | ✅ repo + independiente | módulo |
-| Cota B (decisión de conjunto pendiente) | ⚠️ ver D2 | F2.A2 |
-| Umbral crítico 0.7381 | ⚠️ correcto pero **heredado** | F2.A2 |
+| 4 coeficientes ρ | ✅ repo + independiente | `series_robustness.py` |
+| 8 envolventes propagadas | ✅ repo + independiente | `series_robustness.py` |
+| Cota A: 24/40,320, máx \|ρ\|=0.5952 | ✅ repo + independiente | `cota_a` |
+| Cota B: conjunto de 4 pre-F1.1 (§3-bis opción 2), 1,680 ordenamientos, máx \|ρ\|=0.9698 (`fs`); el conjunto de 3 (336, 0.6506) también se calcula | ✅ repo, commit `d0fd074`; la opción 2 es la que usan §7-bis y §4.6 del manuscrito | `cota_b` |
+| Umbral crítico 0.7381 (Σd²=22, p=0.04583) | ✅ re-derivado por enumeración exacta de las 8! permutaciones (V5), commit `d0fd074` | `critical_rho_n8_two_tailed` |
 | Spread puntual 5.33× | ✅ trivial desde la tabla | — |
-| **Cota del spread ≈3.50×** | ❌ **solo calculado en chat** | F2.A2 |
-| pytest | ✅ 132/132 última corrida | — |
+| Cota del spread 3.51× (3.5062 exacto) | ✅ repo, commit `d0fd074` | `spread_bound()` |
+| pytest | ✅ 151/151 (2026-12-10) | CI |
 | Ambiente ×8 con fuente primaria | ✅ **8 de 8** | cerrado |
 | Interrogador ×8 | ✅ **7 de 8** + un `—` explícito (ridgecrest) | cerrado |
-| Gauge length ×8 | ⚠️ 6 de 8 | menor |
+| Gauge length ×8 | ✅ 6 de 8 + dos `—` deliberados sin fuente (ridgecrest, arcata), commit `5d2fc99` | cerrado |
 | Subgrupo urbano-telecom (5 arrays, 84.8%) | ✅ verificado | §4.5 |
-| QuantX compartido best/worst | ⚠️ **por verificar contra metadatos** | §6 |
+| QuantX compartido best/worst | ⚠️ **sin verificar contra metadatos** (5.1-octies). El manuscrito no lo afirma: solo lista los modelos en la Tabla 2. No usarlo como evidencia sin verificar | §6 |
 | `fs` de stanford1_campus | ✅ **header autoritativo: 100.0 Hz** | cerrado |
 | Rango de canales de Valencia | ✅ **cerrado — objeción retirada** | cerrado |
 | Consumidores por glob de `snr_curve_*.json` | ✅ ninguno | cerrado |
-| `noise_exclusion` de stanford1_campus | ⚠️ **verificar** — pool de ruido de ventanas alrededor del M4.1 | F2.C |
-| Metadatos sourceados volcados al repo | ❌ viven solo en el plan | F2.C |
-| Auditoría de 6 figuras heredadas | ❌ sin empezar | F2.C |
+| `noise_exclusion` de stanford1_campus | ✅ en el JSON con provenance completa (PASO B, SNR50 idéntico bit a bit), commit `5d2fc99` | cerrado |
+| Metadatos sourceados volcados al repo | ✅ commit `5d2fc99` | `docs/array_geometry_table.md` |
+| Auditoría de 6 figuras heredadas | ✅ commit `5d2fc99` | cerrado |
+| Figuras del manuscrito con sidecar de provenance (`input_files` + sha256) | ✅ commit `52a41e4` | `paper_figures.py` |
 | CI verde 3.10/3.11/3.12 | ✅ QA-06 cerrado, commit `e234cf9` | — |
-| ¿CI cubre commits en `dev`? | ⚠️ verificado vía PR draft cerrado | F2.A2 |
-| Párrafo de comparabilidad | ❌ no escrito | §3 |
-| Auditoría de 6 figuras heredadas | ❌ sin empezar | F2.C |
-| Bibliografía 20+ | ❌ sin empezar | F2.E |
+| ¿CI cubre commits en `dev`? | ✅ commit `cd6d63b`; corre en cada push a `dev` (última 2026-12-10, verde) | cerrado |
+| Párrafo de comparabilidad | ▶ escrito por Alex (§3.2 del manuscrito); verificar sus dos mitades en F2.G2 | §3 |
+| Bibliografía 20+ | ⚠️ 13 verificadas; faltan SEAFOM MSP-02, pySEAFOM, Wilson 1927 y Spearman 1904 | F2.E |
+| Corchetes del manuscrito (afiliación, URL del repo, DOI de Zenodo) | ❌ abiertos | F2.G |
 
 **Verificado 2026-08-02, no repetir:**
 - **V1.** Los 8 SNR50 se re-derivan exactos invirtiendo los IC Wilson publicados.
@@ -518,15 +528,11 @@ código"). Ejemplo de auto-corrección sobre el *método de decidir*.
 | **F2.B** | Sourcing de ambientes e interrogadores | ✅ 8/8 y 7/8, en este plan |
 | **F2.B1** | Diagnóstico `fs` / Valencia / glob | ✅ V6, V7, V8 |
 | **F2.C** | Metadatos al repo + `noise_exclusion` + auditoría de 6 figuras | ✅ commit `5d2fc99` |
-| **F2.D** | CI en `dev` + las 4 figuras | ✅ commits `cd6d63b`, `52a41e4` |
+| **F2.D** | CI en `dev` + las 4 figuras, con sidecar de provenance (`input_files` + sha256) | ✅ commits `cd6d63b`, `52a41e4` |
 | **F2.E** | Bibliografía 20+ (13 verificadas, faltan 4 nombradas) | pendiente |
 | **F2.F** | Hoja de 13 caveats | pendiente |
-| **F2.G** | **Alex reescribe en su voz sobre `manuscrito_borrador_v1.md`** | ▶ **en curso** |
+| **F2.G** | **Alex reescribe en su voz sobre `manuscrito_borrador_v1.md`**; versión local actual: `manuscript_EN_final_v1.md` (gitignorada), con corchetes todavía abiertos | ▶ **en curso** |
 | **F2.G2** | Auditoría del manuscrito devuelto — ver §7-bis | pendiente |
-| **F2.D** | Figuras nuevas, sidecar con `input_files` y hash | pendiente |
-| **F2.E** | Bibliografía 20+ | pendiente |
-| **F2.F** | Hoja de 13 caveats | pendiente |
-| **F2.G** | Alex escribe la prosa | — |
 | **F2.H** | Checklist EarthArXiv | — |
 
 **Cerrados contra `QA_REPORT.md` vigente:** QA-06 cerrado con evidencia
@@ -534,8 +540,9 @@ código"). Ejemplo de auto-corrección sobre el *método de decidir*.
 3.10/3.11/3.12 verdes en las 5 etapas, commit `e234cf9`, PR draft #3 cerrado sin
 mergear). Conteo real de hallazgos del gate: **16** (14 + QA-15 + QA-16).
 
-**⚠ PENDIENTE OPERATIVO: el commit `52a41e4` (figuras) no está pusheado.**
-Después de F2.A3 no se deja trabajo viviendo en un solo disco.
+**Resuelto (verificado 2026-12-10):** el commit `52a41e4` (figuras) está en
+`origin/dev` y en `origin/main`. Después de F2.A3 no se deja trabajo viviendo
+en un solo disco.
 
 **Flanco cerrado 2026-08-06:** `ci.yml` ya dispara en `dev` (commit `cd6d63b`) y
 la corrida es real. Lo que sigue es histórico: la verificación de CI de QA-06 se
