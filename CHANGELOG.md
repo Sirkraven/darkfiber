@@ -6,7 +6,29 @@ something to hide.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **`darkfiber.manuscript_audit`: automated F2.G2 audit of the manuscript**
+  against the checklist in `docs/plan_fase2_paper.md` §7-bis. Recomputes
+  every expected number from the frozen `figures/snr_curve_<id>.json`
+  through `series_robustness.py` / `paper_figures.py` (nothing typed by
+  hand, except the two values no module produces, marked REGISTERED) and
+  checks Tables 2–4 cell by cell (one digit off fails the cell), the
+  inline figures (critical ρ and p, Cota A/B, spread and its floor,
+  telecom subgroup), the mandatory paragraphs, the forbidden claims, open
+  placeholders, bibliography size and that every in-text citation has a
+  reference entry. Paragraphs that need judgement are reported as REVISAR
+  with an excerpt, not auto-passed. Read-only: it never edits the
+  manuscript. Usage: `python -m darkfiber.manuscript_audit <file.md>`.
+
+### Found
+
+- **Manuscript §3.4 misstates detector calibration.** The draft says each
+  installation was calibrated independently. The frozen artefacts
+  (`figures/snr_curve_<id>.json`, field `threshold_source`) show that 7 of 8
+  ran with the global default threshold 4.0 and only ridgecrest_north used a
+  calibrated threshold (8.0, via `calibrate.py --apply`). No measurement or
+  number changes; the manuscript text must describe what was done.
 
 ## [1.2.0] - 2026-12-10 — frozen N=8 SNR50 series
 
