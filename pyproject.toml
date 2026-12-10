@@ -72,6 +72,10 @@ dev = [
     # once mypy stops gating stub-only syntax on python_version.
     "numpy==2.2.6",
     "mypy==2.3.0",
+    # installation_config.py imports yaml (from the `ops` extra). Without the
+    # stubs, mypy fails wherever PyYAML happens to be installed (dev machines)
+    # and passes where it isn't (CI) -- same drift, opposite direction.
+    "types-PyYAML>=6.0",
     "pre-commit>=3.7",
 ]
 
