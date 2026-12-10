@@ -6,6 +6,10 @@ something to hide.
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [1.2.0] - 2026-12-10 — frozen N=8 SNR50 series
+
 ### Added
 
 - **QA gate (2026-07-31): the SNR50 spread figures published in `[1.1.0]`
@@ -13,8 +17,10 @@ something to hide.
   frozen N=8 series** — arcata's SNR50 was re-measured to 8.00 after a
   data-heterogeneity fix (its pool mixed two acquisition configurations,
   3,020ch@100Hz and 7,550ch@125Hz on the same physical cable; see
-  `docs/observaciones.md` 2026-07-30/31), so the current spread is
-  **5.00×** (8.00/1.6), not 3.7×. `[1.1.0]`'s release/DOI/writeup PDF are
+  `docs/observaciones.md` 2026-07-30/31), and monterey_bay was
+  re-measured 1.60→1.50 with explicit `--files` provenance on
+  2026-07-31, so the current spread is **5.33×** (8.00/1.50), not 3.7×.
+  `[1.1.0]`'s release/DOI/writeup PDF are
   historical artifacts and are not edited retroactively (this is a
   forward erratum, not a rewrite of the past) — the frozen series with
   full sha256 provenance lives in `docs/array_geometry_table.md`, commit
