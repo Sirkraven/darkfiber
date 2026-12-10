@@ -81,6 +81,15 @@ Per-array breakdown (same file):
 
 ## §5 Recall-vs-SNR curves (SNR50)
 
+**⚠️ Superseded 2026-07-31 (QA gate)** — this table is a 3-array
+snapshot from this document's earliest verification pass (predates even
+Stanford-2/F1.1's 4th array). arcata's SNR50 changed from 5.9 to 8.00
+after a data-heterogeneity fix (mixed acquisition-configuration pool,
+see `docs/observaciones.md` 2026-07-30/31). The current, frozen 8-array
+series with sha256-verified provenance lives in
+`docs/array_geometry_table.md`, not here — this table is left as
+historical record of what this pass verified, not edited in place.
+
 | Array | SNR50 | Source |
 |---|---|---|
 | arcata | 5.9 | `figures/snr_curve_arcata.json` field `snr50`; matches `array_profiles.snr50` |
@@ -272,7 +281,10 @@ and the `synth_recall=0.0` hypothesis check). Sources:
   RMS(wavelet)`) and its scale-invariance: `src/darkfiber/synth.py`,
   function docstring, verified by reading the implementation.
 - 3.7× SNR50 spread: 5.9 / 1.6 = 3.6875 (both values already sourced
-  above, §5.2).
+  above, §5.2). **⚠️ Superseded 2026-07-31**: arcata's SNR50 is now
+  8.00 (data-heterogeneity fix, see §5 note above) — current spread is
+  5.00× (8.00 / 1.6), not 3.7×. This bullet is left as historical record
+  of what this verification pass checked, not edited in place.
 
 ## PLAN_CIERRE_Y_LANZAMIENTO, FASE F1 — README v1.0 residue audit
 
@@ -292,3 +304,102 @@ moved to before the Results section per F1 item 5's instruction that it
 checked: neither is referenced anywhere else in the current repo tree
 (`grep -rl` for both filenames returns nothing outside themselves) — left
 untouched as historical record, per instruction.
+
+## FASE F4.1 — editorial pass (framing/order only, zero facts changed)
+
+Per explicit instruction: no fact changes, no retraction softened, only
+order and frame. Verified every number touched or newly stated in this
+pass:
+
+- **"13 of those 16 drawn from a sample pre-registered" (abstract, §4).**
+  Not a new number — re-derived and double-checked against
+  `validacion_real/scoreboard.md` directly (not from memory of the
+  earlier README computation): arcata's per-array table shows 3 rows
+  with a magnitude value (`HONEST_UNKNOWN`, all from the blind sample —
+  arcata has no hand-picked events at all) and 12 with none
+  (`CORRECT_REJECTION`). ridgecrest_north's per-array table shows 12
+  rows all with a magnitude value (1 `HONEST_REGIONAL` + 5
+  `HONEST_UNKNOWN` + 6 `MISS_BELOW_FLOOR` = 12), of which 2
+  (`ci37280444.h5`=M2.67, `ci39493944.h5`=M5.8) are the hand-picked A0/P2
+  events and 10 are from the pre-registered blind sample
+  (`sample_plan.md`). 3 (arcata) + 10 (ridgecrest_north) = 13. Matches
+  the same computation already live in `README.md`'s honesty box
+  (unchanged by this pass) — cross-checked, not just repeated.
+- **pytest "14/14 passing" (§9).** Was "11/11" in the pre-F4.1 draft —
+  stale, not wrong-when-written: C1 (streaming parity, committed after
+  the original writeup draft) added 3 tests
+  (`tests/test_stream_parity.py`). Re-ran `pytest` this session: `14
+  passed`. Corrected to match current reality, not a new claim.
+- **`darkfiber-replay` console script (§9).** Added in the same C1
+  commit; verified present in `pyproject.toml` `[project.scripts]`.
+- **3.7× SNR50 spread, DOIs, aperture/margin numbers, the two-artifact
+  case study (§6, untouched per instruction).** All identical to the
+  pre-F4.1 draft — re-read after every edit pass to confirm no
+  incidental change; none found. **⚠️ Superseded 2026-07-31**: the 3.7×
+  figure itself is now stale (arcata re-measured to 8.00, spread is
+  5.00× — see §5 note above); this bullet describes what was verified
+  unchanged AT THAT TIME, not the current value.
+- **Figure renumbering (1-11, sequential).** Not a data change — verified
+  the new numbering assigns each of the 11 files under `figures/` to
+  exactly one number, in document order, with no repeats and no gaps
+  (`grep -c '!\[Figure' docs/writeup.md` → 11, `grep -oE 'Figure [0-9]+'`
+  on the image lines → 1 through 11, each exactly once).
+- **Figure-language effort assessment (§9 bilingual note).** Verified by
+  reading source, not estimated: `set_title`/`suptitle` calls with
+  hardcoded Spanish strings exist in `run_validation.py`,
+  `run_on_quakeflow.py`, `characterize_aperture.py`, `snr_curve.py`, and
+  `interferometry.py` (`grep -n "set_title\|suptitle"` across those five
+  files). Concluded: real multi-file effort to add a second language
+  path without breaking the Spanish-default development workflow (the
+  same code generates the figures used by `run_validation.py --figs`'s
+  own Quickstart demo) — declared in a note per the instruction's own
+  fallback, not attempted this pass.
+
+No new figures, no new measurements, no re-run of Bloque A. Zero orphan
+figures reconfirmed after renumbering (same check as B1.5, re-run: 11
+files under `figures/`, 11 citations in `writeup.md`, one-to-one).
+
+## FASE F4.2 — final adjustments (author-approved for publication)
+
+Pure re-formatting of already-verified numbers, checked again for
+completeness rather than correctness (nothing here could have introduced
+a new unsourced figure):
+
+- **Abstract split into shorter paragraphs, three sentences bolded.**
+  Diffed the before/after text word-for-word while writing the edit
+  (not just re-read after) to confirm zero words added or removed beyond
+  paragraph breaks and `**bold**` markup — every clause from the F4.1
+  abstract is present, in the same order, in the F4.2 version.
+- **Authorship**: `CITATION.cff`'s `authors:` block, `docs/writeup.md`/
+  `writeup.es.md` (no byline existed in the body to begin with — checked
+  by `grep -n "Sirkraven"` on both, confirmed the only hits are the repo
+  URL in §9/§9, unchanged), `docs/preprint_cover.html`, and
+  `docs/announcement_v1.1/earth_arxiv_metadata.md`'s Authors section all
+  now read "Alejandro Yucare Ríos" with no alias attached to the name.
+  `earth_arxiv_metadata.md`'s citation-format line ("Yucare Rios, A.")
+  and the repo-URL line (which necessarily contains `Sirkraven`, it's
+  the GitHub org name) were left alone — neither is the "name" the
+  instruction was about.
+- **PDF cover build**: moved from ad hoc shell commands (typed fresh each
+  of the two prior regenerations) into `scripts/build_preprint_pdf.sh` +
+  `docs/preprint_cover.html`, both now tracked in git. Found and fixed a
+  real bug while doing this: the first run of the new script produced a
+  24 KB, 1-page PDF instead of ~2.9 MB/18 pages — git-bash's own
+  `/d/darkfiber/...`-style `pwd` is not a path Chrome's `file://` URL
+  handling accepts on Windows; it silently rendered a "page not found"
+  page instead of erroring. Fixed with `cygpath -w` to convert to a real
+  Windows path before building the URL. Would have shipped a broken PDF
+  silently if the page count hadn't been checked before the visual pass.
+- **Visual re-verification**: re-rendered all 18 pages (`pymupdf`, same
+  method as F4.1) after the fix; sampled the cover, both abstract pages,
+  and the closing page with the new FASE F4.2 addendum — all correct.
+
+## Operational fix (SIGTERM/SQLite shutdown, C3) — pytest count correction
+
+- **pytest "14/14" (§9, in `docs/writeup.md` and `docs/writeup.es.md`).**
+  Stale, not wrong-when-written: C2, C3, and the C1 closure-criterion
+  regression test (all committed after F4.2) added tests of their own.
+  Re-ran `pytest` this session: `20 passed`. Corrected both language
+  versions to match current reality, same as the "11/11" → "14/14"
+  correction above — not a new claim, just re-verified against a moving
+  target.

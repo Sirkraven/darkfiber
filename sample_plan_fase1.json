@@ -1,0 +1,612 @@
+{
+  "status": "F1.5_DONE_FORESEE_STANFORD2_VALENCIA_FOSSA_PENDING",
+  "note": "F1.5 cerrado para FORESEE, Stanford-2, Valencia -- 3 curvas SNR50 medidas, estacionariedad limpia en las 3, ningun archivo de reserva usado. FOSSA sigue pendiente (Ola 3, TDMS, piloto de un escalon).",
+  "globus_endpoint": "alejandro-darkfiber",
+  "download_status": {
+    "wave_1_downloaded": true,
+    "FOSSA": "solo metadata (chanmap + licencia), sin .tdms todavia -- Ola 3 pendiente",
+    "FORESEE": "10 archivos .hdf5 (2 medicion USADOS + 8 reserva declarada, NO entraron a la corrida)",
+    "Stanford_2": "10 archivos .sgy (4 medicion USADOS + 6 reserva declarada, NO entraron a la corrida)",
+    "Valencia": "6 archivos .hdf5 (3 medicion USADOS + 3 reserva declarada, NO entraron a la corrida)",
+    "reserve_files_policy": "confirmado en las 3 corridas: input_files_explicit_list=true en los 3 JSON de salida, ningun archivo de reserva se usó"
+  },
+  "f1_5_results": {
+    "order_run": [
+      "FORESEE",
+      "Stanford_2",
+      "Valencia"
+    ],
+    "infrastructure_added": [
+      "gather_noise_sources: parametros nuevos 'loader' (callable, inyecta load_hdf5_generic/read_segy en vez de load_file por-extension) y 'channel_range' (1-indexado inclusive, convertido a slice 0-indexado en un solo lugar)",
+      "snr_curve.py CLI: --format {auto,hdf5-generic,segy}, --hdf5-key, --channel-start/--channel-end, --files (lista explicita, evita arrastrar reserva del glob de --dir)",
+      "snr_curve.stationarity_check(): implementacion real del criterio disenado en F1.3 (nunca antes codigo), 5 tests nuevos (caso limpio, subconjunto, empate, rama terminal, atajo de monotonia del ratio)",
+      "convert_stanford_sgy.phase_to_strain_rate(): extraida de main() a funcion reusable para que snr_curve.py la aplique sin duplicar logica"
+    ],
+    "FORESEE": {
+      "stationarity": {
+        "passed_clean": true,
+        "max_over_min": 1.06,
+        "files_used": 2
+      },
+      "threshold": 4.0,
+      "n_valid_trials": 140,
+      "runtime_s": 312.7,
+      "snr50": 1.75,
+      "json": "figures/snr_curve_foresee.json",
+      "figure": "figures/fig6_recall_snr_foresee.png"
+    },
+    "Stanford_2": {
+      "stationarity": {
+        "passed_clean": true,
+        "max_over_min": 1.37,
+        "files_used": 4
+      },
+      "channel_range": [
+        399,
+        750
+      ],
+      "threshold": 4.0,
+      "n_valid_trials": 140,
+      "runtime_s": 109.3,
+      "snr50": 1.77,
+      "json": "figures/snr_curve_stanford2_sandhill.json",
+      "figure": "figures/fig6_recall_snr_stanford2_sandhill.png"
+    },
+    "Valencia": {
+      "stationarity": {
+        "passed_clean": true,
+        "max_over_min": 1.04,
+        "files_used": 3
+      },
+      "channel_range": [
+        510,
+        2977
+      ],
+      "channel_range_correction": "corregido de la estimacion F1.3 (~548) al valor real del CSV de geometria submarina (510) -- 2468 canales",
+      "hdf5_layout_correction": "F1.4 asumia 2D simple como FORESEE; el real es 3D (601 bloques, 250 muestras/bloque, 2977 canales), anidado 3 niveles bajo grupos -- load_hdf5_generic extendido en F1.5 para detectar y reordenar, validado contra fs antes de reordenar",
+      "dtype_real": "float32 (estandar, no requirio test de grilla de precision)",
+      "dead_channels_found": {
+        "count": 2,
+        "real_channel_numbers": [
+          2976,
+          2977
+        ],
+        "depth_m": [
+          377.36,
+          378.91
+        ],
+        "note": "punta mas lejana y profunda del cable submarino -- sanitize() ya lo maneja correctamente (zeroea, reporta, no rompe), documentado en docs/observaciones.md"
+      },
+      "threshold": 4.0,
+      "n_valid_trials": 140,
+      "runtime_s": 1894.2,
+      "snr50": 2.33,
+      "non_monotone_point_estimates": {
+        "note": "recall NUNCA llega a 100% en el rango barrido (unica de las 7 curvas con esta forma) -- pasa el chequeo de monotonia DENTRO de IC (los 3 escalones altos solapan), pero el punto estimado baja 90%->85%->70% en SNR=8->12->20. Compatible con ruido estadistico a n=20/escalon, no investigado mas -- observacion registrada para F1.6, no experimento disenado ahora.",
+        "recall_by_snr": {
+          "8": 0.9,
+          "12": 0.85,
+          "20": 0.7
+        }
+      },
+      "json": "figures/snr_curve_valencia_submarine.json",
+      "figure": "figures/fig6_recall_snr_valencia_submarine.png",
+      "nonhit_diagnostics": {
+        "method": "CLI --dump-trial-diagnostics re-run, mismos 3 archivos/threshold/seeds -- determinismo bit-exacto confirmado (snr50 y 7 pares hits/n identicos, runtime 1894.2s->2039.0s, variacion normal)",
+        "nonhits_snr_8_12_20": {
+          "total": 11,
+          "no_tier0_candidate": 0,
+          "boundary_pinned_or_onset_disagrees": 1,
+          "coincidence_fraction_below_threshold": 10
+        },
+        "conclusion": "la hipotesis de techo de apertura/resolucion (v_app_max ~ L) fue DESCARTADA por dato: 10/11 no-hits tienen velocidad correctamente resuelta y corroborada (boundary_pinned=False, onset_agrees=True, semblanza-vs-onset dentro de 0-4%) pero coincidence_fraction (19.7%-30.0%) por debajo del piso seismic_min_coincidence=0.30 -- el gate real es la fraccion de canales que dispara STA/LTA casi-simultaneamente, no la resolucion de velocidad"
+      }
+    },
+    "spread_7_arrays": {
+      "values": {
+        "monterey_bay": 1.6,
+        "FORESEE": 1.75,
+        "Stanford_2": 1.77,
+        "Valencia": 2.33,
+        "ridgecrest_north": 2.5,
+        "arcata": 5.9,
+        "stanford1_campus": 7.73
+      },
+      "spread_x": 4.8313,
+      "spread_note": "IDENTICO al spread de 4 arrays (7.73/1.6) -- los 3 arrays nuevos cayeron dentro del rango ya observado, no lo ampliaron por ningun extremo. Primera confirmacion de que el spread no era artefacto de muestra chica."
+    },
+    "FOSSA_pilot": {
+      "files_on_disk": 20,
+      "files_used": 19,
+      "files_used_note": "primeros 19 cronologicamente (155429-161229 UTC), 20mo (161329) sin usar, consistente con K=19 pre-registrado; los 20 estan separados por exactamente 60s cada uno, sin huecos. Fe de erratas: el span original de ~79min con huecos posibles venia de un endpoint mal leido (candidato: 171329 confundido con 161329)",
+      "loader": "replay.load_tdms(path, fs, dx) -- nptdms.TdmsFile.read(), lectura eager completa (no streaming). Confirmado contra archivo real: 11648 canales x 30000 muestras (60s@500Hz), int16 -> upcast float32, attrs={} (fs/dx obligatorios) -- CORRECCION F1.5: group.properties/channel.properties SI vienen vacios en el archivo real, pero tdms.properties (nivel ARCHIVO) trae SamplingFrequency[Hz]=500.0 y SpatialResolution[m]=2.0, coincidiendo exacto con lo ya usado. load_tdms ahora cruza fs/dx pasados contra el header cuando esas claves estan presentes y falla fuerte en desacuerdo (fs/dx se mantienen obligatorios como parametro explicito, nunca leidos solos del header, ya que esas claves son convencion de iDAS no del formato TDMS en general)",
+      "partial_read_benchmark": {
+        "streaming_s": ">120 (no completo)",
+        "eager_s": "14.6-22.4",
+        "decision": "descartado streaming; diseno = 1 archivo entero por trial, cargado y descartado"
+      },
+      "chanmap_verification": {
+        "source": "DASchanmap_westsac_2017.csv",
+        "n_channels": 11648,
+        "spacing_median_m": 2.0,
+        "cable_length_m": 23644.06
+      },
+      "int16_grid_test": "test_injection_arithmetic_never_rounds_through_int16 -- aritmetica de inyeccion confirmada en float32/float64",
+      "headroom_check": {
+        "threshold_near_ceiling": 0.95,
+        "ceiling": 32767,
+        "max_abs_observed_range": [
+          6108,
+          6303
+        ],
+        "max_abs_fraction_of_fullscale": 0.192,
+        "exact_clip_fraction": 0.0,
+        "near95_fraction": 0.0,
+        "note": "sin clipping, sin muestras cerca del techo, en ninguno de los 19 archivos"
+      },
+      "stationarity": {
+        "passed_clean": true,
+        "max_over_min": 1.58,
+        "files_used": 19,
+        "method": "RAM-bounded: RMS calculado 1 archivo a la vez y descartado (compute_rms_series_lazy), pasado a stationarity_check(rms_series=...)"
+      },
+      "pilot": {
+        "snr": 8.0,
+        "n_target": 20,
+        "n_valid_trials": 20,
+        "hits": 11,
+        "recall": 0.55,
+        "ci95_wilson": [
+          0.342,
+          0.742
+        ],
+        "runtime_s": 4204.4,
+        "method": "run_step_lazy_single_file -- sortea archivo, carga completo, corre 1 trial, descarta antes del siguiente"
+      },
+      "extrapolation_x7": {
+        "runtime_s": 29430.8,
+        "runtime_h": 8.175
+      },
+      "timing_anomaly": {
+        "description": "el mismo pase read-only de 19 archivos (sin computo de trial) tardo 628.5s la primera vez (RMS) y 7597.8s la segunda (headroom check, mismo trabajo exacto) -- factor 12x sobre trabajo identico. El piloto (210s/trial promedio) es 6-10x mas lento que el benchmark de carga de un solo archivo (14.6-22.4s) de F1.4/F1.5.",
+        "interpretation": "apunta a algo externo al loader (contencion de disco/antivirus, throttling termico, u otra causa ambiental de esta sesion/maquina) degradandose con el tiempo, no a una propiedad estable de load_tdms ni de la lectura lazy",
+        "recommendation": "no tomar 8h10min como costo real sin re-medir en condiciones limpias"
+      },
+      "full_curve_status": "NO corrida -- extrapolacion limpia 7h27min > techo de 6h. Pendiente de decision explicita del usuario.",
+      "io_diagnosis": {
+        "docker_ps": {
+          "repo-pipeline-1": "Exited (0) hace 4 dias, no compite",
+          "repo-dashboard-1": "2 dias corriendo, bind-mount RW en vivo a D:\\\\darkfiber\\\\repo\\\\data (mismo disco que D:\\\\darkfiber\\\\data\\\\Fossa), file-watcher poll-based (Streamlit + WSL), healthcheck roto (puerto 8080 en vez de 8501) con 2438 fallos consecutivos"
+        },
+        "disk_check": "ambos discos fisicos NVMe SSD (Samsung 256GB, Kingston 500GB) -- descarta disco mecanico lento",
+        "defender_check": "RealTimeProtectionEnabled=True; Get-MpPreference/Add-MpPreference fallan sin permisos de administrador -- camino bloqueado, no descartado",
+        "action_taken": "docker stop repo-dashboard-1 (reversible)",
+        "isolated_load_post_fix_s": 18.0,
+        "clean_pilot_rerun": {
+          "snr": 8.0,
+          "n": 20,
+          "hits": 11,
+          "recall": 0.55,
+          "runtime_s": 3829.0,
+          "note": "identico en hits/recall al piloto original -- determinismo confirmado; runtime solo 9% mas rapido, el fix del contenedor NO resolvio la lentitud sostenida"
+        },
+        "system_ram": {
+          "total_gb": 15.8,
+          "free_gb_at_measurement": 3.7,
+          "note": "presion de memoria durante cargas sostenidas de ~1.4GB queda como explicacion mas plausible no descartada"
+        },
+        "clean_extrapolation_x7": {
+          "runtime_s": 26803.0,
+          "runtime_h": 7.445
+        },
+        "decision": "PARADO -- extrapolacion limpia (7h27min) sigue por encima del techo de 6h pre-autorizado. Curva completa NO lanzada, pendiente de decision explicita del usuario"
+      },
+      "fs_hypothesis": {
+        "status": "provisionalmente refutada por el piloto",
+        "data": "recall 55% en SNR=8, techo IC Wilson 74.2% < ~90% (extremo bajo del cluster de las otras 6 curvas en ese rango de SNR)",
+        "confirmation": "pendiente de curva completa, que no se corrio"
+      },
+      "spatial_decimation": {
+        "status": "rechazada en este punto de decision, no diferida",
+        "reason": "la serie mide instalaciones tal como estan desplegadas; sub-muestrear canales crearia un array sintetico distinto a los otros 6, rompiendo la comparabilidad de la serie",
+        "availability": "disponible como control separado para F1.6, nunca como sustituto de la medicion real de FOSSA"
+      }
+    }
+  },
+  "common_params": {
+    "snr_steps": [
+      1.0,
+      2.0,
+      3.0,
+      5.0,
+      8.0,
+      12.0,
+      20.0
+    ],
+    "n_per_step": 20,
+    "v_app_range_mps": [
+      2000.0,
+      6500.0
+    ],
+    "wavelet": "ricker",
+    "threshold": 4.0,
+    "noise_margin_s": 5.0,
+    "seed_mechanism": "hardcoded en snr_curve.py: np.random.default_rng(1000 + step_idx)",
+    "seed_values_by_step": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006
+    ],
+    "noise_floor_formula": "13.6 + 0.001833 * aperture_m",
+    "total_budget_gb": 40,
+    "size_overrun_stop_threshold_pct": 20
+  },
+  "stationarity_criterion": {
+    "action_threshold": "max/min RMS por archivo > 3.0x",
+    "algorithm": "subconjunto contiguo mas largo bajo el umbral; empate -> mas temprano cronologicamente",
+    "k_min_basis": "~10x el piso de ruido propio de cada array, redondeado a archivos enteros",
+    "terminal_branch": "pool completo + flag de deriva explicito, nunca silencioso",
+    "no_contiguity_assumed_confirmed_for_FOSSA": "opera sobre la serie de RMS por archivo (19 valores, uno por archivo completo, no por tramo cruzando bordes) y sobre el INDICE de archivos en la lista ordenada cronologicamente (no sobre su separacion real en tiempo) -- los huecos de grabacion no rompen nada de este chequeo"
+  },
+  "arrays": {
+    "FOSSA": {
+      "status": "instanciado_final",
+      "real_structure": "/FOSSA/Data/ (carpeta plana, no subcarpetas por fecha -- correccion sobre revision anterior)",
+      "first_file": "westSac_170906155429.tdms",
+      "first_file_timestamp_utc": "2017-09-06T15:54:29Z",
+      "file_size_bytes": 699450000,
+      "file_size_mb": 699.45,
+      "k_files": 19,
+      "declared_size_gb": 13.29,
+      "gap_evidence": "rango dado (155429 a 171329) cubre 79 min, mas ancho que 19x60s=19min si fueran perfectamente contiguos -- evidencia de posibles huecos reales en la secuencia, no confirmado pero tampoco descartado",
+      "n_channels_hypothesis": 11648,
+      "n_channels_status": "hipotesis por aritmetica inversa, a confirmar contra DASchanmap_westsac_2017.csv",
+      "dtype": "int16",
+      "format": "NI TDMS",
+      "aperture_m": 23300.0,
+      "min_len_s": 56.3,
+      "chanmap_file": "/FOSSA/DASchanmap_westsac_2017.csv",
+      "chanmap_size_kb": 268.55,
+      "license_file": "/FOSSA/licence.txt",
+      "license_size_kb": 15.72,
+      "license_note": "nombre en ingles britanico (no license.txt), contenido no leido, distinto del ODBL de los otros 3 arrays",
+      "comcat": {
+        "window_utc": "2017-09-06 ~15:54-16:14",
+        "result": "LIMPIO",
+        "checked_previously": true
+      },
+      "loader": {
+        "type": "TDMS nuevo (npTDMS)",
+        "status": "diseñado, no implementado -- F1.4",
+        "reading_scheme_CORRECTED": {
+          "correction_note": "la revision anterior decia 'archivo completo por trial', redaccion ambigua que sonaba a cambio de mecanismo -- NO lo era, pero quedo mal explicado. El mecanismo NO cambia respecto a los 4 arrays ya medidos.",
+          "mechanism_unchanged": "dos etapas identicas a ridgecrest/arcata/monterey/stanford: (1) run_step sortea 1 fuente al azar de la lista (snr_curve.py:194, codigo existente, sin cambios) -- para FOSSA la lista tiene 19 fuentes en vez de 12-15; (2) inject_and_verify_sized (selftest.py:126-131, sin cambios) recorta una ventana local aleatoria DENTRO de esa fuente, snr_to_amplitude calibra contra el RMS de esa ventana local -- mismo mecanismo #0b, sin excepcion para FOSSA",
+          "only_actual_change": "COMO llegan los datos a la lista de sources, no que hace el pipeline con ellos -- gather_noise_sources hoy carga TODOS los archivos en RAM de una (K=19*0.7GB=13.3GB simultaneos, inviable). Variante 'lazy': la lista de sources guarda RUTAS en vez de arrays cargados, el load_file real se difiere al momento en que inject_and_verify_sized necesita esa fuente, cargando SOLO el archivo elegido en la etapa 1 y liberandolo despues",
+          "never_crosses_file_boundary": "la ventana de la etapa 2 vive enteramente dentro del archivo de la etapa 1 -- por eso los huecos de grabacion (ver gap_evidence) no importan, no hace falta asumir ni verificar contigueidad para nada",
+          "exact_floor_verification": {
+            "method": "formula exacta de inject_and_verify_sized/pipeline_margin_s (no la aproximacion 13.6+0.001833*aperture_m), con aperture_m=23300, seismic_v_min_mps=1500, warmup_s=8.8 (lta_s 8.0 + gap_s 0.4 + sta_s 0.4), wavelet Ricker dur_s=0.8 (default de synth.ricker -- el '6.0' del codigo es la frecuencia central, no la duracion)",
+            "table_v_app_vs_margin_in_60s_file": [
+              {
+                "v_app_mps": 2000,
+                "min_len_s_exact": 56.317,
+                "margin_s": 3.683,
+                "note": "peor caso -- v_app mas lento sorteable"
+              },
+              {
+                "v_app_mps": 3200,
+                "min_len_s_exact": 51.948,
+                "margin_s": 8.052
+              },
+              {
+                "v_app_mps": 4500,
+                "min_len_s_exact": 49.844,
+                "margin_s": 10.156
+              },
+              {
+                "v_app_mps": 6500,
+                "min_len_s_exact": 48.251,
+                "margin_s": 11.749,
+                "note": "mejor caso -- v_app mas rapido sorteable"
+              }
+            ],
+            "conclusion": "el piso SIEMPRE cabe (60s > 56.317s incluso en el peor caso -- ningun trial se descarta por ventana insuficiente), pero NO es holgado en el extremo lento: margen 3.68s-11.75s segun que v_app se sortee para ese trial. Variedad entre los 140 trials viene predominantemente de CUAL de los 19 archivos se sortea, no de donde cae la ventana dentro de un archivo dado -- mas limitado que arrays con pools de un solo archivo largo (ej. Stanford-1 en F1.1, 900s en un archivo, margen ~840s). Decision pendiente del usuario: aceptar esta cifra tal cual, o ajustar algo (ej. K) -- no resuelto unilateralmente."
+          }
+        }
+      }
+    },
+    "Valencia": {
+      "status": "instanciado_final",
+      "real_structure": "/Valencia/Data/SR_Valencia_<ts>_UTC/",
+      "first_file": "SR_Valencia_2020-09-01_13-21-28_UTC",
+      "first_file_timestamp_utc": "2020-09-01T13:21:28Z",
+      "file_size_gb": 1.78,
+      "k_files": 3,
+      "declared_size_gb": 5.34,
+      "format": "HDF5",
+      "n_channels_total": 2977,
+      "spacing_m": 16.8,
+      "fs_hz_override": 250.0,
+      "geometry_files": {
+        "undersea": "/Valencia/DAS-1-geometry-Valencia-undersea.csv",
+        "onland": "/Valencia/DAS-1-geometry-Valencia-onland.csv"
+      },
+      "geometry_note": "CONFIRMA la restriccion submarina ya pre-registrada (canal ~548-2977) -- el split tierra/mar viene directo de PubDAS via estos 2 CSVs, ya no es una estimacion por aritmetica de distancia/spacing. Canal exacto de corte: contar filas en -onland.csv tras descarga.",
+      "license_file": "/Valencia/ODBL_license.txt",
+      "license_note": "CIERRA el gap de licencia abierto en F1.2b/F1.3 -- tipo ODBL confirmado por nombre de archivo, contenido exacto pendiente de lectura post-descarga",
+      "comcat": {
+        "window_utc": "2020-09-01 ~13:21",
+        "location": "39.2N 1.0E (area Valencia/Palma de Mallorca)",
+        "radius_km": 300,
+        "min_magnitude": 2.0,
+        "result": "LIMPIO -- 0 eventos en todo el dia"
+      },
+      "loader": {
+        "type": "HDF5 generico nuevo, compartido con FORESEE",
+        "status": "diseñado, no implementado -- F1.4",
+        "why_not_reuse_load_quakeflow_h5": "load_quakeflow_h5 (run_on_quakeflow.py:114-134) tiene defaults SILENCIOSOS si faltan attrs: _attr(attrs,'dt_s',0.01) y _attr(attrs,'dx_m',8.0) -- asume fs=100Hz/dx=8m en silencio en vez de fallar si el archivo no trae esos attrs exactos. Valencia no es QuakeFlow, sus attrs internos son desconocidos -- reusar este loader violaria la regla de nunca asumir fs/dx.",
+        "new_contract": "lee primer dataset 2D del HDF5 (mismo fallback defensivo), pero fs/dx son OBLIGATORIOS como override explicito (mismo contrato que .npz en replay.py, SystemExit si faltan)",
+        "override_values": {
+          "fs": 250,
+          "dx": 16.8
+        }
+      }
+    },
+    "Stanford_2": {
+      "status": "F1.4_CERRADO",
+      "real_structure": "/Stanford-2-Sandhill-Road/Data/<YYYYMMDD>/",
+      "first_file": "cbt_processed_20200301_065859.550+0000.sgy",
+      "first_file_folder": "20200301",
+      "first_file_timestamp_utc": "2020-03-01T06:58:59.550Z",
+      "file_size_mb": 75.3,
+      "k_files": 4,
+      "declared_size_gb": 0.3,
+      "format": "SEG-Y",
+      "real_file_verification": {
+        "method": "read_binary_header + read_segy corridos directo contra el archivo real descargado (Ola 1)",
+        "sample_interval_us": 4000,
+        "samples_per_trace": 15000,
+        "format_code": 5,
+        "data_shape": [
+          1250,
+          15000
+        ],
+        "fs_hz": 250.0,
+        "duration_s": 60.0,
+        "sample_value_range": [
+          -205734.7,
+          205190.7
+        ],
+        "value_range_note": "magnitud consistente con fase optica desenrollada, no strain-rate -- CONFIRMA (no solo presume) que la derivada por default de convert_stanford_sgy.py hace falta aca tambien"
+      },
+      "geometry_file": "/Stanford-2-Sandhill-Road/Stanford-2-Sandhill-Road-geometry.csv",
+      "geometry_real_verification": {
+        "n_rows": 352,
+        "channel_range": [
+          399,
+          750
+        ],
+        "channel_range_note": "352 canales contiguos confirmados, 399-750 (no 400-750 -- corrimiento de a uno respecto al numero citado del paper)",
+        "median_spacing_m": 7.87,
+        "path_length_m": 2847.07,
+        "straight_line_distance_m": 2723.92,
+        "path_to_straight_ratio": 1.045,
+        "linearity_conclusion": "CONFIRMADO con evidencia geometrica real (no solo citado del paper): el segmento es genuinamente casi lineal, solo 4.5% mas largo que la distancia recta extremo-a-extremo"
+      },
+      "aperture_m_recommended": 2847.07,
+      "min_len_s_recommended": 18.82,
+      "license_file": "/Stanford-2-Sandhill-Road/ODBL_license.txt",
+      "comcat": {
+        "window_utc": "2020-03-01 ~06:59",
+        "location": "37.42N 122.17W (Stanford/Palo Alto)",
+        "radius_km": 300,
+        "min_magnitude": 2.0,
+        "result": "LIMPIO -- 1 evento M2.2 (Danville CA) a las 16:09:34 UTC, >9h de distancia de la ventana"
+      },
+      "loader": {
+        "type": "REUSA convert_stanford_sgy.py / read_segy() sin cambios de codigo",
+        "status": "F1.4 cerrado -- verificado contra archivo real, no requirio codigo nuevo",
+        "why_reuse_works": "read_segy() (convert_stanford_sgy.py:47-67) ya es generico -- lee sample_interval_us/samples_per_trace/data_format_code del header binario SEG-Y real, nunca asume, falla si format_code != 5. Mismo nombre de archivo (cbt_processed_*) que Stanford-1, mismo interrogador ODH-3.",
+        "test_file": "tests/test_convert_stanford_sgy.py",
+        "test_count": 4,
+        "test_coverage": "header binario real reflejado sin asumir (parametros reales: 1250 canales, sample_interval=4000us); shape/dtype/fs exactos contra fixture sintetica; rechazo fuerte de format_code!=5; fs derivado del header (no hardcodeado, verificado con sample_interval distinto)"
+      }
+    },
+    "FORESEE": {
+      "status": "F1.4_CERRADO",
+      "real_structure": "/FORESEE/Data/<YYYYMM>/",
+      "first_file": "FORESEE_UTC_20190404_194804.hdf5",
+      "first_file_folder": "201904",
+      "first_file_timestamp_utc": "2019-04-04T19:48:04Z",
+      "file_size_mb": 321.15,
+      "k_files": 2,
+      "declared_size_gb": 0.64,
+      "format": "HDF5",
+      "real_file_verification": {
+        "method": "h5py abierto directo contra el archivo real descargado (Ola 1)",
+        "dataset_name": "raw",
+        "data_shape": [
+          2137,
+          75000
+        ],
+        "dtype_real": "float16",
+        "dtype_note": "CORRECCION: F1.2b/F1.3 habian asumido float32 para el calculo de duracion -- el dtype real es float16, mas chico, lo que cambia la duracion implicita",
+        "attrs_file_level": {},
+        "attrs_dataset_level": {},
+        "attrs_note": "CONFIRMA que el riesgo de default silencioso de load_quakeflow_h5 era real, no hipotetico -- este archivo no trae NINGUN attr",
+        "fs_from_timestamp_diffs": 125.0016,
+        "duration_s_from_timestamp": 599.98,
+        "duration_correction": "corregido de ~300s (5 min, con el dtype float32 asumido) a ~600s (10 min, real) -- mejora mucho el margen de sorteo respecto a lo estimado (K=2 x 600s = 1200s contra un piso de ~21s, sin ninguna de las tensiones de FOSSA)"
+      },
+      "channel_count_discrepancy_RESOLVED_directly": {
+        "prior_status": "F1.2b/F1.3 lo habian resuelto por aritmetica inversa (2137 vs 2450)",
+        "now": "confirmado DIRECTAMENTE: shape del HDF5 real = (2137, 75000); foresee_ch_loc.txt real = 2137 lineas exactas -- coinciden entre si, ya no es una inferencia"
+      },
+      "n_channels": 2137,
+      "spacing_m_nominal": 2.0,
+      "geometry_real_verification": {
+        "method": "haversine sobre las 2137 coordenadas lat/lon reales de foresee_ch_loc.txt",
+        "median_spacing_m": 2.013,
+        "path_length_m": 4303.4,
+        "min_spacing_m": 0.0,
+        "min_spacing_note": "un par de canales en posicion coincidente -- posiblemente cerca del empalme de fibra en el canal ~1340 mencionado en Zhu et al. 2021, no bloqueante"
+      },
+      "fs_hz_override": 125.0,
+      "aperture_m_recalculated": 4303.4,
+      "min_len_s_recalculated": 21.49,
+      "chanmap_file": "/FORESEE/foresee_ch_loc.txt",
+      "chanmap_size_kb": 72.65,
+      "license_file": "/FORESEE/ODBL_license.txt",
+      "comcat": {
+        "window_utc": "2019-04-04 ~19:48",
+        "location": "40.79N 77.86W (State College, PA)",
+        "radius_km": 300,
+        "min_magnitude": 2.0,
+        "result": "LIMPIO -- 0 eventos en todo el dia"
+      },
+      "loader": {
+        "type": "comparte replay.load_hdf5_generic con Valencia",
+        "status": "F1.4 cerrado -- implementado y verificado contra archivo real",
+        "override_values": {
+          "fs": 125.0,
+          "dx": 2.0
+        },
+        "real_file_check": "load_hdf5_generic(path, fs=125.0, dx=2.0) da shape=(2137,75000), dtype=float32 (upcast confirmado desde float16 real), attrs={}. SystemExit sin fs/dx confirmado contra el archivo real tambien."
+      }
+    }
+  },
+  "hdf5_generic_loader": {
+    "function": "replay.load_hdf5_generic(path, fs, dx, key=None)",
+    "status": "IMPLEMENTADO -- F1.4",
+    "why_not_reuse_load_quakeflow_h5": "load_quakeflow_h5 defaultea dt_s->0.01/dx_m->8.0 en silencio si faltan los attrs -- confirmado peligroso, no solo hipotetico: el archivo real de FORESEE no trae NINGUN attr",
+    "contract": "fs/dx OBLIGATORIOS (SystemExit si faltan), key opcional (default: prueba 'raw' primero, si no el primer dataset 2D), nunca lee attrs",
+    "shared_by": [
+      "FORESEE",
+      "Valencia (pendiente de confirmar convencion de key cuando se descargue en Ola 2)"
+    ],
+    "test_file": "tests/test_replay_hdf5_generic.py",
+    "test_count": 6,
+    "test_coverage": "SystemExit en las 3 combinaciones de fs/dx faltante; attrs presentes pero ignorados a proposito; shape/dtype/upcast via clave 'raw' default; fallback a primer dataset 2D; key explicito inexistente falla fuerte; supervivencia de inyeccion SNR=1 sobre datos float16-de-origen tras el upcast"
+  },
+  "verification_suite_f1_4": {
+    "pytest": "34 passed (up from 24 -- 6 new tests for load_hdf5_generic, 4 new tests for convert_stanford_sgy real-param confirmation)",
+    "darkfiber_validate": "100% recall gauge, green",
+    "ruff_check": "all checks passed",
+    "ruff_format": "clean",
+    "mypy": "22 source files, no issues"
+  },
+  "budget_summary": {
+    "FOSSA_gb": 13.29,
+    "Valencia_gb": 5.34,
+    "Stanford_2_gb": 0.3,
+    "FORESEE_gb": 0.64,
+    "metadata_license_files_gb": 0.001,
+    "total_declared_gb": 19.57,
+    "ceiling_gb": 40,
+    "margin_gb": 20.43,
+    "user_estimate_gb": "~19.7",
+    "status": "FINAL -- los 4 arrays tienen archivo real, no quedan estimaciones por tasa"
+  },
+  "transfer_list": [
+    {
+      "n": 1,
+      "category": "datos",
+      "path": "/FOSSA/Data/westSac_170906155429.tdms + 18 siguientes cronologicamente",
+      "count": 19,
+      "size_gb": 13.29
+    },
+    {
+      "n": 2,
+      "category": "datos",
+      "path": "/Valencia/Data/SR_Valencia_2020-09-01_13-21-28_UTC/... + 2 siguientes cronologicamente",
+      "count": 3,
+      "size_gb": 5.34
+    },
+    {
+      "n": 3,
+      "category": "datos",
+      "path": "/Stanford-2-Sandhill-Road/Data/20200301/cbt_processed_20200301_065859.550+0000.sgy + 3 siguientes cronologicamente",
+      "count": 4,
+      "size_gb": 0.3
+    },
+    {
+      "n": 4,
+      "category": "datos",
+      "path": "/FORESEE/Data/201904/FORESEE_UTC_20190404_194804.hdf5 + 1 siguiente cronologicamente",
+      "count": 2,
+      "size_gb": 0.64
+    },
+    {
+      "n": 5,
+      "category": "metadata",
+      "path": "/FOSSA/DASchanmap_westsac_2017.csv",
+      "size_kb": 268.55
+    },
+    {
+      "n": 6,
+      "category": "metadata",
+      "path": "/Valencia/DAS-1-geometry-Valencia-undersea.csv"
+    },
+    {
+      "n": 7,
+      "category": "metadata",
+      "path": "/Valencia/DAS-1-geometry-Valencia-onland.csv"
+    },
+    {
+      "n": 8,
+      "category": "metadata",
+      "path": "/Stanford-2-Sandhill-Road/Stanford-2-Sandhill-Road-geometry.csv"
+    },
+    {
+      "n": 9,
+      "category": "metadata",
+      "path": "/FORESEE/foresee_ch_loc.txt",
+      "size_kb": 72.65
+    },
+    {
+      "n": 10,
+      "category": "licencia",
+      "path": "/FOSSA/licence.txt",
+      "size_kb": 15.72
+    },
+    {
+      "n": 11,
+      "category": "licencia",
+      "path": "/Valencia/ODBL_license.txt"
+    },
+    {
+      "n": 12,
+      "category": "licencia",
+      "path": "/Stanford-2-Sandhill-Road/ODBL_license.txt"
+    },
+    {
+      "n": 13,
+      "category": "licencia",
+      "path": "/FORESEE/ODBL_license.txt"
+    }
+  ],
+  "transfer_list_total_files": 28,
+  "transfer_list_note": "28 archivos totales (19+3+4+2 de datos + 5 metadata + 4 licencias) -- mas que el ~26 estimado por el usuario porque las 2 geometrias de Valencia se cuentan por separado. Ninguna transferencia disparada.",
+  "comcat_summary": {
+    "FOSSA": {
+      "window_utc": "2017-09-06 ~15:54-16:14",
+      "result": "LIMPIO"
+    },
+    "Valencia": {
+      "window_utc": "2020-09-01 ~13:21",
+      "result": "LIMPIO"
+    },
+    "Stanford_2": {
+      "window_utc": "2020-03-01 ~06:59",
+      "result": "LIMPIO (evento mas cercano a 9h+ de distancia)"
+    },
+    "FORESEE": {
+      "window_utc": "2019-04-04 ~19:48",
+      "result": "LIMPIO"
+    },
+    "all_clean_no_exclude_s_needed": true
+  }
+}

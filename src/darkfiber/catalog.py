@@ -104,6 +104,18 @@ CREATE TABLE IF NOT EXISTS array_profile_history (
     note TEXT,
     archived_at REAL
 );
+CREATE TABLE IF NOT EXISTS live_verdicts (
+    id INTEGER PRIMARY KEY,
+    event_id TEXT NOT NULL,
+    array_id TEXT,
+    source_file TEXT,
+    t_start_s REAL,
+    t_end_s REAL,
+    verdict TEXT,
+    explanations_json TEXT,
+    metrics_json TEXT,
+    ts REAL
+);
 """
 
 
@@ -132,6 +144,19 @@ class SignatureCatalog:
         # bloquean al escritor (mismo patrón que el feature store de v4).
         self.db = sqlite3.connect(db_path, check_same_thread=False)
         self.db.execute("PRAGMA journal_mode=WAL")
+        # Default de SQLite: 1000 páginas (~4 MiB con el page size default
+        # de 4 KiB) antes de que un autocheckpoint mueva el WAL a la base
+        # principal. Con escritura poco frecuente (p. ej. `live_verdicts`
+        # en `pipeline_daemon.py`, un veredicto por evento finalizado, no
+        # por muestra) eso puede tardar mucho en dispararse solo -- un kill
+        # duro (SIGKILL, sin pasar por `close()`) entre medio deja esas
+        # filas SOLO en el -wal: recuperables al reabrir por SQLite mismo,
+        # pero invisibles para cualquier cosa que lea el .db crudo sin
+        # pasar por su API (una copia de archivo a ciegas, no
+        # `sqlite3.Connection.backup()`, que sí es WAL-aware). 100 páginas
+        # (~400 KiB) acota esa ventana a un puñado de escrituras sin
+        # checkpointear en cada insert individual.
+        self.db.execute("PRAGMA wal_autocheckpoint=100")
         self.db.executescript(_SCHEMA)
         # Migración defensiva: bases creadas antes de P3 no tienen array_id.
         for table in ("prototypes", "unknown_clusters"):
@@ -150,6 +175,20 @@ class SignatureCatalog:
         self.tau_known = tau_known
         self.tau_cluster = tau_cluster
         self.naming_threshold = naming_threshold
+
+    def close(self) -> None:
+        """Cierre limpio: fuerza un checkpoint COMPLETO del WAL a la base
+        principal (`PRAGMA wal_checkpoint(TRUNCATE)` -- trunca el propio
+        archivo -wal a 0 bytes tras el checkpoint, no solo lo intenta)
+        antes de cerrar la conexión. Pensado para un shutdown ordenado
+        (`pipeline_daemon.py`, handler de SIGTERM/SIGINT) donde no hace
+        falta esperar al autocheckpoint automático (ver
+        `wal_autocheckpoint` en `__init__`) -- mismo lock que cualquier
+        otra escritura, para no truncar el WAL a mitad de un insert de
+        otro hilo."""
+        with self._lock:
+            self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            self.db.close()
 
     # ------------------------------------------------------------------
     def match(
@@ -318,6 +357,52 @@ class SignatureCatalog:
                     dt_detect_s,
                     json.dumps(metrics_json, default=str) if metrics_json is not None else None,
                     snr_observed,
+                    time.time(),
+                ),
+            )
+            self.db.commit()
+
+    # ------------------------------------------------------------------
+    # Veredictos en vivo (C3): registro operacional de una corrida real
+    # (pipeline_daemon.py), SIN verdad-terreno -- deliberadamente en una
+    # tabla propia, no en `ledger`, para no mezclar "validado contra
+    # catálogo público" (lo que `ledger`/`validacion_real/scoreboard.md`
+    # significan en todo el resto del proyecto) con "esto es lo que el
+    # sistema dijo en producción, todavía sin comparar contra nada" (ver
+    # docs/pilot_kit.md, la comparación es un paso posterior y explícito,
+    # no algo que este método decida).
+    # ------------------------------------------------------------------
+    def insert_live_verdict(
+        self,
+        event_id: str,
+        array_id: str,
+        source_file: str,
+        t_start_s: float,
+        t_end_s: float,
+        verdict: str | None,
+        explanations: list[str] | None,
+        metrics_json: dict | None,
+    ) -> None:
+        """INSERT simple (no upsert): cada `event_id` de una corrida en
+        vivo es único por construcción (`StreamRunner`, ver ese módulo),
+        así que no hay "re-correr el mismo archivo" que deba pisar una
+        fila anterior como en `upsert_ledger`."""
+        with self._lock:
+            self.db.execute(
+                """
+                INSERT INTO live_verdicts (event_id, array_id, source_file, t_start_s,
+                                            t_end_s, verdict, explanations_json, metrics_json, ts)
+                VALUES (?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    event_id,
+                    array_id,
+                    source_file,
+                    t_start_s,
+                    t_end_s,
+                    verdict,
+                    json.dumps(explanations, default=str) if explanations is not None else None,
+                    json.dumps(metrics_json, default=str) if metrics_json is not None else None,
                     time.time(),
                 ),
             )

@@ -1,16 +1,15 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "darkfiber: a physics-first coherence engine for Distributed Acoustic Sensing"
-version: 1.1.0
-date-released: "2026-07-20"
+version: 1.2.0
+date-released: "2026-12-10"
 type: software
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/Sirkraven/darkfiber"
-doi: 10.5281/zenodo.21455992
+doi: 10.5281/zenodo.21383275
 authors:
   - family-names: "Yucare Rios"
     given-names: "Alejandro"
-    alias: "Sirkraven"
 keywords:
   - distributed-acoustic-sensing
   - seismology
@@ -26,4 +25,6 @@ abstract: >
   problem. Validated on both synthetic scenarios with known ground truth
   and real earthquake recordings (Stanford DAS array, QuakeFlow DAS
   dataset), with a public ledger tying every real-data verdict to its
-  USGS-published origin.
+  USGS-published origin. Detection limits (SNR50) are measured per
+  installation on eight public DAS arrays (PubDAS and QuakeFlow DAS)
+  under one pre-registered protocol, rather than assumed from geometry.
