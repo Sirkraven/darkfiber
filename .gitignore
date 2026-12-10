@@ -6,10 +6,21 @@
 *.sgy
 *.segy
 
+# docker-compose runtime volume (installation.yaml, logs, ledger, backups,
+# incoming) -- local state of one installation, never in the repo
+/data/
+
+# Manuscript draft -- UNPUBLISHED until journal submission / preprint.
+# Kept local on purpose (public repo). Remove this line when it goes public.
+/docs/manuscript_EN_final_v1.md
+
 # Ledgers/catalogs — local paths, local state, never in the repo
 *.db
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
 
 # Regenerable outputs (root-anchored: docs/figures/ holds curated,
 # committed assets and must NOT be caught by this). The 8 snr_curve_<id>.json
